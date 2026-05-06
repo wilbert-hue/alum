@@ -1,62 +1,52 @@
 {
   "Global": {
-    "By Type": {
-      "Sub-Normothermic Perfusion (20–34°C)": {},
-      "Warm or Normothermic Perfusion (35–37°C)": {}
+    "By Machine Type": {
+      "Cylindrical Gear Grinding Machinery": {},
+      "Bevel Gear Grinding Machinery": {},
+      "Worm Gear And Worm Shaft Grinding Machinery": {},
+      "Others (Rack Gear Grinding Machinery, Gear Tool Grinding Machinery, etc.)": {}
     },
-    "By Organ Type": {
-      "Liver": {},
-      "Heart": {},
-      "Lung": {},
-      "Kidney": {},
-      "Others (Pancreas, Small bowel / Intestine, Composite Tissues / Limb Perfusion (emerging use cases))": {}
+    "By Workpiece Diameter": {
+      "Up To 200 Mm": {},
+      "201 Mm To 500 Mm": {},
+      "501 Mm To 1,000 Mm": {},
+      "Above 1,000 Mm": {}
     },
-    "Application / Use Case": {
-      "Organ Preservation": {},
-      "Viability Assessment": {},
-      "Physiologic Transport": {},
-      "Reconditioning Marginal Organs": {},
-      "Others (Research Use / Protocol development)": {}
+    "By Automation Level": {
+      "Manual Loading Machines": {},
+      "Semi-Automated and Fully Automated Machines": {}
     },
-    "By End User": {
-      "Hospitals & Clinics": {},
-      "Specialty Clinic/Centers": {},
-      "Transplant Centers": {},
-      "Others (Research Institutes/Centers, Organ Procurement Organizations, etc.)": {}
+    "By Machine Condition": {
+      "New Machinery": {},
+      "Used And Refurbished Machinery": {}
+    },
+    "By Sales Channel": {
+      "Direct OEM Sales": {},
+      "Distributor And Dealer Sales": {}
+    },
+    "By End-Use Industry": {
+      "Automotive And Electric Mobility": {},
+      "Aerospace And Defense": {},
+      "Industrial Machinery": {},
+      "Wind Energy": {},
+      "Railway": {},
+      "Marine": {},
+      "Robotics And Automation": {},
+      "Construction And Mining Equipment": {},
+      "Others (Agriculture Equipment, Oil and Gas Equipment, Textile Machinery, Medical Precision Devices, etc.)": {}
     },
     "By Region": {
-      "North America": {
-        "U.S.": {},
-        "Canada": {}
-      },
       "Europe": {
-        "U.K.": {},
         "Germany": {},
-        "Italy": {},
+        "United Kingdom": {},
         "France": {},
+        "Italy": {},
         "Spain": {},
-        "Russia": {},
+        "Switzerland": {},
+        "Netherlands": {},
+        "Sweden": {},
+        "Poland": {},
         "Rest of Europe": {}
-      },
-      "Asia Pacific": {
-        "China": {},
-        "India": {},
-        "Japan": {},
-        "South Korea": {},
-        "ASEAN": {},
-        "Australia": {},
-        "Rest of Asia Pacific": {}
-      },
-      "Latin America": {
-        "Brazil": {},
-        "Argentina": {},
-        "Mexico": {},
-        "Rest of Latin America": {}
-      },
-      "Middle East & Africa": {
-        "GCC": {},
-        "South Africa": {},
-        "Rest of Middle East & Africa": {}
       }
     }
   }

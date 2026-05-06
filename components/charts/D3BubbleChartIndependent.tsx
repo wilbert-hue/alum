@@ -246,9 +246,7 @@ export function D3BubbleChartIndependent({ title, height = 500 }: BubbleChartPro
         hasData: !!data,
         hasDataData: !!data?.data,
         hasValueMatrix: !!data?.data?.value?.geography_segment_matrix,
-        hasVolumeMatrix: !!data?.data?.volume?.geography_segment_matrix,
         valueMatrixLength: data?.data?.value?.geography_segment_matrix?.length || 0,
-        volumeMatrixLength: data?.data?.volume?.geography_segment_matrix?.length || 0,
         activeFilters,
         selectedChartGroup,
         allGeographies: data?.dimensions?.geographies?.all_geographies || [],
@@ -257,7 +255,7 @@ export function D3BubbleChartIndependent({ title, height = 500 }: BubbleChartPro
         selectedSegmentType: activeFilters.segmentType,
         aggregationLevel: activeFilters.aggregationLevel,
         selectedSegments: activeFilters.segments,
-        dataType: activeFilters.dataType
+        dataType: 'value' as const
       }
       console.log('🎯 D3BubbleChartIndependent: Opportunity mode active', debugData)
       setDebugInfo(debugData)
@@ -327,12 +325,6 @@ export function D3BubbleChartIndependent({ title, height = 500 }: BubbleChartPro
     }
   }, [activeFilters.businessType, selectedSegmentType, hasB2BSegmentation, isOpportunityMode, selectedSegments.length, updateActiveFilters])
 
-  // When switching data type (value/volume), keep the current segment type
-  // All segment types are supported for both value and volume data
-  useEffect(() => {
-    // No need to reset segment type - allow all segment types for both value and volume
-  }, [activeFilters.dataType, activeFilters.segmentType, isOpportunityMode])
-  
   // Handle cascade filter selection (opportunity mode)
   const handleCascadeSelection = (path: string[]) => {
     setCascadePath(path)
@@ -409,23 +401,18 @@ export function D3BubbleChartIndependent({ title, height = 500 }: BubbleChartPro
 
     // For opportunity mode: Simple Geography x Segment Type matrix using CAGR from JSON
     if (isOpportunityMode) {
-      const dataset = activeFilters.dataType === 'value'
-        ? (data.data.value?.geography_segment_matrix || [])
-        : (data.data.volume?.geography_segment_matrix || [])
+      const dataset = data.data.value?.geography_segment_matrix || []
       
       if (!dataset || dataset.length === 0) {
         const errorDetails = {
-          dataType: activeFilters.dataType,
           hasValueMatrix: !!data.data.value?.geography_segment_matrix,
-          hasVolumeMatrix: !!data.data.volume?.geography_segment_matrix,
           valueLength: data.data.value?.geography_segment_matrix?.length || 0,
-          volumeLength: data.data.volume?.geography_segment_matrix?.length || 0,
           hasData: !!data,
           hasDataData: !!data?.data,
           dataKeys: data?.data ? Object.keys(data.data) : []
         }
         console.error('❌ D3BubbleChartIndependent: No data in matrix for opportunity mode', errorDetails)
-        setErrorMessage(`No ${activeFilters.dataType} data available. Please check your data source.`)
+        setErrorMessage('No market value data available. Please check your data source.')
         setDebugInfo(errorDetails)
         return { bubbles: [], xLabel: '', yLabel: '', totalBubbles: 0 }
       }
@@ -696,9 +683,7 @@ export function D3BubbleChartIndependent({ title, height = 500 }: BubbleChartPro
           // If no records found, it might be because filterData filtered them out
           // In that case, let's try to find records with matching segment_type
           if (filteredRecords.length === 0) {
-            const dataset = activeFilters.dataType === 'value'
-              ? (data.data.value?.geography_segment_matrix || [])
-              : (data.data.volume?.geography_segment_matrix || [])
+            const dataset = data.data.value?.geography_segment_matrix || []
 
             // Try to find records with the By State segment type
             const stateRecords = dataset.filter((r: any) =>
@@ -798,7 +783,7 @@ export function D3BubbleChartIndependent({ title, height = 500 }: BubbleChartPro
             segmentType: activeFilters.segmentType,
             segments: activeFilters.segments,
             aggregationLevel: activeFilters.aggregationLevel,
-            dataType: activeFilters.dataType
+            dataType: 'value' as const
           },
           availableGeographies: uniqueGeographies,
           availableSegmentTypes: uniqueSegmentTypes,
@@ -994,9 +979,7 @@ export function D3BubbleChartIndependent({ title, height = 500 }: BubbleChartPro
       return { bubbles: [], xLabel: '', yLabel: '', totalBubbles: 0 }
     }
 
-    const dataset = activeFilters.dataType === 'value'
-      ? data.data.value.geography_segment_matrix
-      : data.data.volume.geography_segment_matrix
+    const dataset = data.data.value.geography_segment_matrix
 
     // Use filterData to apply all filters (geography, segment type, aggregation level, segments, etc.)
     const filteredRecords = filterData(dataset, {
@@ -1518,11 +1501,9 @@ export function D3BubbleChartIndependent({ title, height = 500 }: BubbleChartPro
   const currencySymbol = isINR ? '₹' : '$'
   const unitText = isINR ? '' : (data.metadata.value_unit || 'Million')
   
-  const unit = filters.dataType === 'value'
-    ? isINR 
-      ? currencySymbol
-      : `${selectedCurrency} ${unitText}`
-    : data.metadata.volume_unit
+  const unit = isINR
+    ? currencySymbol
+    : `${selectedCurrency} ${unitText}`
 
   return (
     <div className="w-full min-w-0 overflow-hidden" ref={containerRef}>
@@ -1570,7 +1551,6 @@ export function D3BubbleChartIndependent({ title, height = 500 }: BubbleChartPro
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm text-black"
             >
               {data?.dimensions?.segments ? Object.keys(data.dimensions.segments)
-                // Show all segment types for both value and volume data
                 .map(option => (
                 <option key={option} value={option}>
                   {option}
@@ -1579,37 +1559,6 @@ export function D3BubbleChartIndependent({ title, height = 500 }: BubbleChartPro
             </select>
           </div>
         </div>
-        
-        {/* Data Type - Only for opportunity mode */}
-        {isOpportunityMode && (
-          <div>
-            <label className="block text-sm font-medium text-black mb-2">
-              Data Type
-            </label>
-            <div className="flex gap-2">
-              <button
-                onClick={() => updateActiveFilters({ dataType: 'value' })}
-                className={`flex-1 px-3 py-2 text-sm rounded-md transition-colors ${
-                  activeFilters.dataType === 'value'
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-100 text-black hover:bg-gray-200'
-                }`}
-              >
-                Value
-              </button>
-              <button
-                onClick={() => updateActiveFilters({ dataType: 'volume' })}
-                className={`flex-1 px-3 py-2 text-sm rounded-md transition-colors ${
-                  activeFilters.dataType === 'volume'
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-100 text-black hover:bg-gray-200'
-                }`}
-              >
-                Volume
-              </button>
-            </div>
-          </div>
-        )}
         
         {/* Business Type Filter - Only for opportunity mode with B2B/B2C segmentation */}
         {isOpportunityMode && hasB2BSegmentation && (

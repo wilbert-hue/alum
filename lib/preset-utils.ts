@@ -6,11 +6,26 @@
 import type { ComparisonData, DataRecord, FilterState } from './types'
 
 /**
- * Calculate top regions based on market value for a specific year
- * @param data - The comparison data
- * @param year - The year to evaluate (default 2024)
- * @param topN - Number of top regions to return (default 3)
- * @returns Array of top region names
+ * Country-level geography names from loaded data (children under regions).
+ * Excludes regional aggregates like "Europe" so presets rank true countries only.
+ */
+function getLeafGeographySet(data: ComparisonData): Set<string> | null {
+  const countries = data.dimensions?.geographies?.countries
+  if (!countries || Object.keys(countries).length === 0) return null
+  const set = new Set<string>()
+  for (const list of Object.values(countries)) {
+    for (const name of list) {
+      if (name && typeof name === 'string') set.add(name)
+    }
+  }
+  return set.size > 0 ? set : null
+}
+
+/**
+ * Calculate top regions based on market value for a specific year.
+ * Only considers geography names listed in `dimensions.geographies.regions`
+ * (true macro-regions), not countries. So for an Europe-only dataset you get
+ * `['Europe']` instead of Europe + Germany + France.
  */
 export function getTopRegionsByMarketValue(
   data: ComparisonData | null,
@@ -19,28 +34,41 @@ export function getTopRegionsByMarketValue(
 ): string[] {
   if (!data) return []
 
-  // Get all value data records
   const records = data.data.value.geography_segment_matrix
+  const regions = data.dimensions.geographies.regions || []
+  const regionSet = new Set(regions.filter(Boolean))
 
-  // Calculate total market value by geography for the specified year
-  // Treat all geographies as single entities - aggregate by name
   const geographyTotals = new Map<string, number>()
+
+  const accumulate = (geography: string, value: number) => {
+    const currentTotal = geographyTotals.get(geography) || 0
+    geographyTotals.set(geography, currentTotal + value)
+  }
 
   records.forEach((record: DataRecord) => {
     const geography = record.geography
-    const value = record.time_series[year] || 0
-
-    // Skip global level
     if (geography === 'Global') return
 
-    // Treat all geographies as single entities - aggregate by name
-    const currentTotal = geographyTotals.get(geography) || 0
-    geographyTotals.set(geography, currentTotal + value)
+    if (regionSet.size > 0) {
+      if (!regionSet.has(geography)) return
+    }
+
+    const value = record.time_series[year] || 0
+    accumulate(geography, value)
   })
 
-  // Sort geographies by total value and get top N
+  // If we intended to use regions only but have no regional rows in the matrix, fall back
+  if (regionSet.size > 0 && geographyTotals.size === 0) {
+    records.forEach((record: DataRecord) => {
+      const geography = record.geography
+      if (geography === 'Global') return
+      const value = record.time_series[year] || 0
+      accumulate(geography, value)
+    })
+  }
+
   const sortedGeographies = Array.from(geographyTotals.entries())
-    .sort((a, b) => b[1] - a[1]) // Sort by value descending
+    .sort((a, b) => b[1] - a[1])
     .slice(0, topN)
     .map(([geography]) => geography)
 
@@ -110,20 +138,17 @@ export function getTopRegionsByCAGR(
 ): string[] {
   if (!data) return []
 
-  // Get all value data records
   const records = data.data.value.geography_segment_matrix
+  const regionSet = new Set((data.dimensions.geographies.regions || []).filter(Boolean))
 
-  // Calculate average CAGR for each geography
-  // Treat all geographies as single entities - aggregate by name
   const geographyCAGRs = new Map<string, number[]>()
 
   records.forEach((record: DataRecord) => {
     const geography = record.geography
 
-    // Skip global level
     if (geography === 'Global') return
+    if (regionSet.size > 0 && !regionSet.has(geography)) return
 
-    // Treat all geographies as single entities - aggregate by name
     if (record.cagr !== undefined && record.cagr !== null) {
       const cagrs = geographyCAGRs.get(geography) || []
       cagrs.push(record.cagr)
@@ -131,19 +156,31 @@ export function getTopRegionsByCAGR(
     }
   })
 
-  // Calculate average CAGR for each geography
-  const avgCAGRs = Array.from(geographyCAGRs.entries()).map(([geography, cagrs]) => ({
+  let avgCAGRs = Array.from(geographyCAGRs.entries()).map(([geography, cagrs]) => ({
     geography,
     avgCAGR: cagrs.reduce((a, b) => a + b, 0) / cagrs.length
   }))
 
-  // Sort geographies by average CAGR and get top N
-  const sortedGeographies = avgCAGRs
-    .sort((a, b) => b.avgCAGR - a.avgCAGR) // Sort by CAGR descending
+  if (regionSet.size > 0 && avgCAGRs.length === 0) {
+    records.forEach((record: DataRecord) => {
+      const geography = record.geography
+      if (geography === 'Global') return
+      if (record.cagr !== undefined && record.cagr !== null) {
+        const cagrs = geographyCAGRs.get(geography) || []
+        cagrs.push(record.cagr)
+        geographyCAGRs.set(geography, cagrs)
+      }
+    })
+    avgCAGRs = Array.from(geographyCAGRs.entries()).map(([geography, cagrs]) => ({
+      geography,
+      avgCAGR: cagrs.reduce((a, b) => a + b, 0) / cagrs.length
+    }))
+  }
+
+  return avgCAGRs
+    .sort((a, b) => b.avgCAGR - a.avgCAGR)
     .slice(0, topN)
     .map(item => item.geography)
-
-  return sortedGeographies
 }
 
 /**
@@ -158,40 +195,42 @@ export function getTopCountriesByCAGR(
 ): string[] {
   if (!data) return []
 
-  // Get all value data records
   const records = data.data.value.geography_segment_matrix
+  const leafGeographies = getLeafGeographySet(data)
+  /** When hierarchy is missing, skip known non-leaf names only */
+  const excludedTopLevel = new Set([
+    ...(data.dimensions.geographies.regions || []),
+    ...(data.dimensions.geographies.global || []),
+  ])
 
-  // Calculate average CAGR for each geography
-  // Treat all geographies as single entities - aggregate by name
   const geographyCAGRs = new Map<string, number[]>()
 
   records.forEach((record: DataRecord) => {
     const geography = record.geography
 
-    // Skip global level
     if (geography === 'Global') return
+    if (leafGeographies) {
+      if (!leafGeographies.has(geography)) return
+    } else if (excludedTopLevel.has(geography)) {
+      return
+    }
 
-    // Treat all geographies as single entities - aggregate by name
-    if (record.cagr !== undefined && record.cagr !== null) {
+    if (record.cagr !== undefined && record.cagr !== null && !Number.isNaN(record.cagr)) {
       const cagrs = geographyCAGRs.get(geography) || []
       cagrs.push(record.cagr)
       geographyCAGRs.set(geography, cagrs)
     }
   })
 
-  // Calculate average CAGR for each geography
   const avgCAGRs = Array.from(geographyCAGRs.entries()).map(([geography, cagrs]) => ({
     geography,
     avgCAGR: cagrs.reduce((a, b) => a + b, 0) / cagrs.length
   }))
 
-  // Sort geographies by average CAGR and get top N
-  const sortedGeographies = avgCAGRs
-    .sort((a, b) => b.avgCAGR - a.avgCAGR) // Sort by CAGR descending
+  return avgCAGRs
+    .sort((a, b) => b.avgCAGR - a.avgCAGR)
     .slice(0, topN)
     .map(item => item.geography)
-
-  return sortedGeographies
 }
 
 /**
@@ -210,7 +249,7 @@ export function createTopMarketFilters(data: ComparisonData | null): Partial<Fil
     viewMode: 'geography-mode', // Geography on X-axis, segments as series
     geographies: topRegions,
     segments: firstLevelSegments,
-    segmentType: firstSegmentType || 'By Technology',
+    segmentType: firstSegmentType || 'By Machine Type',
     yearRange: [2023, 2027],
     dataType: 'value'
   }
@@ -238,7 +277,7 @@ export function createGrowthLeadersFilters(data: ComparisonData | null): Partial
     viewMode: 'geography-mode', // Geography on X-axis, segments as series
     geographies: topRegions,
     segments: firstLevelSegments,
-    segmentType: firstSegmentType || 'By Technology',
+    segmentType: firstSegmentType || 'By Machine Type',
     yearRange: [2025, 2031],
     dataType: 'value'
   }
@@ -266,7 +305,7 @@ export function createEmergingMarketsFilters(data: ComparisonData | null): Parti
     viewMode: 'geography-mode', // Geography on X-axis, segments as series
     geographies: topCountries,
     segments: firstLevelSegments,
-    segmentType: firstSegmentType || 'By Technology',
+    segmentType: firstSegmentType || 'By Machine Type',
     yearRange: [2025, 2031],
     dataType: 'value'
   }

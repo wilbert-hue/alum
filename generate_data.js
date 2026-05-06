@@ -4,103 +4,124 @@ const path = require('path');
 // Years: 2021-2033
 const years = [2021, 2022, 2023, 2024, 2025, 2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033];
 
-// Geographies with their region grouping
+// Geographies: Europe only (country hierarchy per stakeholder spec)
 const regions = {
-  "North America": ["U.S.", "Canada"],
-  "Europe": ["U.K.", "Germany", "Italy", "France", "Spain", "Russia", "Rest of Europe"],
-  "Asia Pacific": ["China", "India", "Japan", "South Korea", "ASEAN", "Australia", "Rest of Asia Pacific"],
-  "Latin America": ["Brazil", "Argentina", "Mexico", "Rest of Latin America"],
-  "Middle East & Africa": ["GCC", "South Africa", "Rest of Middle East & Africa"]
+  "Europe": [
+    "Germany",
+    "United Kingdom",
+    "France",
+    "Italy",
+    "Spain",
+    "Switzerland",
+    "Netherlands",
+    "Sweden",
+    "Poland",
+    "Rest of Europe"
+  ]
 };
 
-// New segment definitions with market share splits (proportions within each segment type)
+// Segment definitions (shares sum to 1.0 within each segment type)
 const segmentTypes = {
-  "By Type": {
-    "Sub-Normothermic Perfusion (20–34°C)": 0.55,
-    "Warm or Normothermic Perfusion (35–37°C)": 0.45
+  "By Machine Type": {
+    "Cylindrical Gear Grinding Machinery": 0.32,
+    "Bevel Gear Grinding Machinery": 0.28,
+    "Worm Gear And Worm Shaft Grinding Machinery": 0.22,
+    "Others (Rack Gear Grinding Machinery, Gear Tool Grinding Machinery, etc.)": 0.18
   },
-  "By Organ Type": {
-    "Liver": 0.35,
-    "Heart": 0.22,
-    "Lung": 0.18,
-    "Kidney": 0.15,
-    "Others (Pancreas, Small bowel / Intestine, Composite Tissues / Limb Perfusion (emerging use cases))": 0.10
+  "By Workpiece Diameter": {
+    "Up To 200 Mm": 0.38,
+    "201 Mm To 500 Mm": 0.32,
+    "501 Mm To 1,000 Mm": 0.22,
+    "Above 1,000 Mm": 0.08
   },
-  "Application / Use Case": {
-    "Organ Preservation": 0.30,
-    "Viability Assessment": 0.25,
-    "Physiologic Transport": 0.20,
-    "Reconditioning Marginal Organs": 0.15,
-    "Others (Research Use / Protocol development)": 0.10
+  "By Automation Level": {
+    "Manual Loading Machines": 0.42,
+    "Semi-Automated and Fully Automated Machines": 0.58
   },
-  "By End User": {
-    "Hospitals & Clinics": 0.40,
-    "Specialty Clinic/Centers": 0.25,
-    "Transplant Centers": 0.25,
-    "Others (Research Institutes/Centers, Organ Procurement Organizations, etc.)": 0.10
+  "By Machine Condition": {
+    "New Machinery": 0.72,
+    "Used And Refurbished Machinery": 0.28
+  },
+  "By Sales Channel": {
+    "Direct OEM Sales": 0.48,
+    "Distributor And Dealer Sales": 0.52
+  },
+  "By End-Use Industry": {
+    "Automotive And Electric Mobility": 0.22,
+    "Aerospace And Defense": 0.12,
+    "Industrial Machinery": 0.18,
+    "Wind Energy": 0.08,
+    "Railway": 0.06,
+    "Marine": 0.05,
+    "Robotics And Automation": 0.12,
+    "Construction And Mining Equipment": 0.10,
+    "Others (Agriculture Equipment, Oil and Gas Equipment, Textile Machinery, Medical Precision Devices, etc.)": 0.07
   }
 };
 
-// Regional base values (USD Million) for 2021 - total market per region
-// Global Normothermic Machine Perfusion market ~$300M in 2021, growing ~12% CAGR
 const regionBaseValues = {
-  "North America": 120,
-  "Europe": 90,
-  "Asia Pacific": 50,
-  "Latin America": 20,
-  "Middle East & Africa": 15
+  "Europe": 295
 };
 
-// Country share within region (must sum to ~1.0)
 const countryShares = {
-  "North America": { "U.S.": 0.82, "Canada": 0.18 },
-  "Europe": { "U.K.": 0.18, "Germany": 0.22, "Italy": 0.12, "France": 0.16, "Spain": 0.10, "Russia": 0.08, "Rest of Europe": 0.14 },
-  "Asia Pacific": { "China": 0.28, "India": 0.12, "Japan": 0.25, "South Korea": 0.12, "ASEAN": 0.10, "Australia": 0.07, "Rest of Asia Pacific": 0.06 },
-  "Latin America": { "Brazil": 0.45, "Argentina": 0.15, "Mexico": 0.25, "Rest of Latin America": 0.15 },
-  "Middle East & Africa": { "GCC": 0.45, "South Africa": 0.25, "Rest of Middle East & Africa": 0.30 }
-};
-
-// Growth rates (CAGR) per region - slightly different for variety
-const regionGrowthRates = {
-  "North America": 0.115,
-  "Europe": 0.108,
-  "Asia Pacific": 0.145,
-  "Latin America": 0.125,
-  "Middle East & Africa": 0.118
-};
-
-// Segment-specific growth multipliers (relative to regional base CAGR)
-const segmentGrowthMultipliers = {
-  "By Type": {
-    "Sub-Normothermic Perfusion (20–34°C)": 0.95,
-    "Warm or Normothermic Perfusion (35–37°C)": 1.07
-  },
-  "By Organ Type": {
-    "Liver": 1.08,
-    "Heart": 1.05,
-    "Lung": 1.12,
-    "Kidney": 0.95,
-    "Others (Pancreas, Small bowel / Intestine, Composite Tissues / Limb Perfusion (emerging use cases))": 1.20
-  },
-  "Application / Use Case": {
-    "Organ Preservation": 0.92,
-    "Viability Assessment": 1.15,
-    "Physiologic Transport": 1.05,
-    "Reconditioning Marginal Organs": 1.18,
-    "Others (Research Use / Protocol development)": 1.10
-  },
-  "By End User": {
-    "Hospitals & Clinics": 0.98,
-    "Specialty Clinic/Centers": 1.10,
-    "Transplant Centers": 1.08,
-    "Others (Research Institutes/Centers, Organ Procurement Organizations, etc.)": 1.05
+  "Europe": {
+    "Germany": 0.24,
+    "United Kingdom": 0.14,
+    "France": 0.14,
+    "Italy": 0.12,
+    "Spain": 0.09,
+    "Switzerland": 0.07,
+    "Netherlands": 0.06,
+    "Sweden": 0.04,
+    "Poland": 0.05,
+    "Rest of Europe": 0.05
   }
 };
 
-// Volume multiplier: units per USD Million (rough: ~500 units per $1M for perfusion devices)
+const regionGrowthRates = {
+  "Europe": 0.108
+};
+
+const segmentGrowthMultipliers = {
+  "By Machine Type": {
+    "Cylindrical Gear Grinding Machinery": 1.02,
+    "Bevel Gear Grinding Machinery": 1.06,
+    "Worm Gear And Worm Shaft Grinding Machinery": 1.04,
+    "Others (Rack Gear Grinding Machinery, Gear Tool Grinding Machinery, etc.)": 1.10
+  },
+  "By Workpiece Diameter": {
+    "Up To 200 Mm": 0.98,
+    "201 Mm To 500 Mm": 1.0,
+    "501 Mm To 1,000 Mm": 1.05,
+    "Above 1,000 Mm": 1.08
+  },
+  "By Automation Level": {
+    "Manual Loading Machines": 0.95,
+    "Semi-Automated and Fully Automated Machines": 1.08
+  },
+  "By Machine Condition": {
+    "New Machinery": 1.05,
+    "Used And Refurbished Machinery": 0.92
+  },
+  "By Sales Channel": {
+    "Direct OEM Sales": 1.03,
+    "Distributor And Dealer Sales": 0.98
+  },
+  "By End-Use Industry": {
+    "Automotive And Electric Mobility": 1.06,
+    "Aerospace And Defense": 1.04,
+    "Industrial Machinery": 1.0,
+    "Wind Energy": 1.12,
+    "Railway": 1.0,
+    "Marine": 0.98,
+    "Robotics And Automation": 1.14,
+    "Construction And Mining Equipment": 1.02,
+    "Others (Agriculture Equipment, Oil and Gas Equipment, Textile Machinery, Medical Precision Devices, etc.)": 1.08
+  }
+};
+
 const volumePerMillionUSD = 480;
 
-// Seeded pseudo-random for reproducibility
 let seed = 42;
 function seededRandom() {
   seed = (seed * 16807 + 0) % 2147483647;
@@ -134,12 +155,10 @@ function generateData(isVolume) {
   const roundFn = isVolume ? roundToInt : roundTo1;
   const multiplier = isVolume ? volumePerMillionUSD : 1;
 
-  // Generate data for each region and country
   for (const [regionName, countries] of Object.entries(regions)) {
     const regionBase = regionBaseValues[regionName] * multiplier;
     const regionGrowth = regionGrowthRates[regionName];
 
-    // Region-level data
     data[regionName] = {};
     for (const [segType, segments] of Object.entries(segmentTypes)) {
       data[regionName][segType] = {};
@@ -150,18 +169,15 @@ function generateData(isVolume) {
       }
     }
 
-    // Add "By Country" for each region
     data[regionName]["By Country"] = {};
     for (const country of countries) {
       const cShare = countryShares[regionName][country];
-      // Use a slight variation of region growth per country
       const countryGrowthVariation = 1 + (seededRandom() - 0.5) * 0.06;
       const countryBase = regionBase * cShare;
       const countryGrowth = regionGrowth * countryGrowthVariation;
       data[regionName]["By Country"][country] = generateTimeSeries(countryBase, countryGrowth, roundFn);
     }
 
-    // Country-level data
     for (const country of countries) {
       const cShare = countryShares[regionName][country];
       const countryBase = regionBase * cShare;
@@ -174,7 +190,6 @@ function generateData(isVolume) {
         for (const [segName, share] of Object.entries(segments)) {
           const segGrowth = countryGrowth * segmentGrowthMultipliers[segType][segName];
           const segBase = countryBase * share;
-          // Add slight country-specific variation to segment share
           const shareVariation = 1 + (seededRandom() - 0.5) * 0.1;
           data[country][segType][segName] = generateTimeSeries(segBase * shareVariation, segGrowth, roundFn);
         }
@@ -185,19 +200,50 @@ function generateData(isVolume) {
   return data;
 }
 
-// Generate both datasets
+function emptyLeaves(obj) {
+  if (obj === null || typeof obj !== 'object') return {};
+  const out = {};
+  for (const [k, v] of Object.entries(obj)) {
+    out[k] = typeof v === 'object' && v !== null && !Array.isArray(v) ? emptyLeaves(v) : {};
+  }
+  return out;
+}
+
+function buildSegmentationAnalysis() {
+  const byRegion = {};
+  for (const [regionName, countries] of Object.entries(regions)) {
+    byRegion[regionName] = {};
+    for (const c of countries) {
+      byRegion[regionName][c] = {};
+    }
+  }
+
+  const segmentSkeleton = emptyLeaves(segmentTypes);
+
+  return {
+    Global: {
+      ...segmentSkeleton,
+      "By Region": byRegion
+    }
+  };
+}
+
 seed = 42;
 const valueData = generateData(false);
 seed = 7777;
 const volumeData = generateData(true);
 
-// Write files
 const outDir = path.join(__dirname, 'public', 'data');
 fs.writeFileSync(path.join(outDir, 'value.json'), JSON.stringify(valueData, null, 2));
 fs.writeFileSync(path.join(outDir, 'volume.json'), JSON.stringify(volumeData, null, 2));
+fs.writeFileSync(
+  path.join(outDir, 'segmentation_analysis.json'),
+  JSON.stringify(buildSegmentationAnalysis(), null, 2)
+);
 
-console.log('Generated value.json and volume.json successfully');
-console.log('Value geographies:', Object.keys(valueData).length);
-console.log('Volume geographies:', Object.keys(volumeData).length);
-console.log('Segment types:', Object.keys(valueData['North America']));
-console.log('Sample - North America, By Type:', JSON.stringify(valueData['North America']['By Type'], null, 2));
+console.log('Generated value.json, volume.json, segmentation_analysis.json');
+console.log('Segment types:', Object.keys(segmentTypes));
+console.log(
+  'Sample - Europe, By Machine Type:',
+  JSON.stringify(valueData['Europe']['By Machine Type'], null, 2)
+);

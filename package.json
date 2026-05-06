@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "export-cmi": "node scripts/export-cmi-to-json.cjs",
+    "fill-cmi-demo": "node scripts/fill-cmi-demo-data.cjs"
   },
   "dependencies": {
     "@radix-ui/react-select": "^2.2.6",
