@@ -37,39 +37,39 @@ export function FilterPresets() {
     const emergingMarketsFilters = createEmergingMarketsFilters(data)
 
     return [
-  {
-    id: 'top-markets',
-    name: 'Top Markets',
-        description: 'Top 3 regions by 2023 market size',
-    icon: <Globe className="h-4 w-4" />,
-        filters: topMarketFilters
-  },
+      {
+        id: 'top-markets',
+        name: 'Top Markets',
+        description: 'Top 3 geographies by 2023 market size (U.S. census regions when national view)',
+        icon: <Globe className="h-4 w-4" />,
+        filters: topMarketFilters,
+      },
       {
         id: 'growth-leaders',
         name: 'Growth Leaders',
-        description: 'Top 2 regions with highest CAGR',
+        description: 'Top geographies by CAGR (U.S. census regions when national view)',
         icon: <TrendingUp className="h-4 w-4" />,
-        filters: growthLeadersFilters
+        filters: growthLeadersFilters,
       },
       {
         id: 'emerging-markets',
         name: 'Emerging Markets',
-        description: 'Top 5 countries with highest CAGR',
+        description: 'Up to 5 fastest-growing geographies by CAGR (U.S. census regions)',
         icon: <Target className="h-4 w-4" />,
-        filters: emergingMarketsFilters
+        filters: emergingMarketsFilters,
       },
-  {
-    id: 'full-comparison',
-    name: 'Full Comparison',
-    description: 'All regions and segments matrix view',
-    icon: <BarChart3 className="h-4 w-4" />,
-    filters: {
-      viewMode: 'matrix',
-      yearRange: [2023, 2027],
-      dataType: 'value',
-    }
-  },
-]
+      {
+        id: 'full-comparison',
+        name: 'Full Comparison',
+        description: 'Matrix view across available geographies and segments',
+        icon: <BarChart3 className="h-4 w-4" />,
+        filters: {
+          viewMode: 'matrix',
+          yearRange: [2023, 2027],
+          dataType: 'value',
+        },
+      },
+    ]
   }, [data])
 
   const applyPreset = (preset: FilterPreset) => {

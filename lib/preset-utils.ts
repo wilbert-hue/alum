@@ -5,6 +5,39 @@
 
 import type { ComparisonData, DataRecord, FilterState } from './types'
 
+/** Rank geographies by summed market value for a given year (value matrix only). */
+function rankGeographiesByMarketValueForYear(
+  records: DataRecord[],
+  allowed: Set<string>,
+  year: number,
+  topN: number
+): string[] {
+  const geographyTotals = new Map<string, number>()
+  records.forEach((record: DataRecord) => {
+    const geography = record.geography
+    if (geography === 'Global') return
+    if (!allowed.has(geography)) return
+    const value = record.time_series[year] || 0
+    geographyTotals.set(geography, (geographyTotals.get(geography) || 0) + value)
+  })
+  return Array.from(geographyTotals.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, topN)
+    .map(([g]) => g)
+}
+
+/** When geography is effectively “U.S. + census regions”, rank those subregions instead of a single parent row. */
+function isUSSingleRegionHierarchy(data: ComparisonData): boolean {
+  const regions = data.dimensions?.geographies?.regions || []
+  const countries = data.dimensions?.geographies?.countries || {}
+  return regions.length === 1 && regions[0] === 'U.S.' && Array.isArray(countries['U.S.']) && countries['U.S.'].length > 0
+}
+
+function usCensusRegionSet(data: ComparisonData): Set<string> {
+  const children = data.dimensions.geographies.countries['U.S.'] || []
+  return new Set(children)
+}
+
 /**
  * Country-level geography names from loaded data (children under regions).
  * Excludes regional aggregates like "Europe" so presets rank true countries only.
@@ -35,6 +68,10 @@ export function getTopRegionsByMarketValue(
   if (!data) return []
 
   const records = data.data.value.geography_segment_matrix
+
+  if (isUSSingleRegionHierarchy(data)) {
+    return rankGeographiesByMarketValueForYear(records, usCensusRegionSet(data), year, topN)
+  }
   const regions = data.dimensions.geographies.regions || []
   const regionSet = new Set(regions.filter(Boolean))
 
@@ -137,6 +174,10 @@ export function getTopRegionsByCAGR(
   topN: number = 2
 ): string[] {
   if (!data) return []
+
+  if (isUSSingleRegionHierarchy(data)) {
+    return getTopCountriesByCAGR(data, topN)
+  }
 
   const records = data.data.value.geography_segment_matrix
   const regionSet = new Set((data.dimensions.geographies.regions || []).filter(Boolean))
@@ -249,7 +290,7 @@ export function createTopMarketFilters(data: ComparisonData | null): Partial<Fil
     viewMode: 'geography-mode', // Geography on X-axis, segments as series
     geographies: topRegions,
     segments: firstLevelSegments,
-    segmentType: firstSegmentType || 'By Machine Type',
+    segmentType: firstSegmentType || 'By Trailer Type',
     yearRange: [2023, 2027],
     dataType: 'value'
   }
@@ -277,7 +318,7 @@ export function createGrowthLeadersFilters(data: ComparisonData | null): Partial
     viewMode: 'geography-mode', // Geography on X-axis, segments as series
     geographies: topRegions,
     segments: firstLevelSegments,
-    segmentType: firstSegmentType || 'By Machine Type',
+    segmentType: firstSegmentType || 'By Trailer Type',
     yearRange: [2025, 2031],
     dataType: 'value'
   }
@@ -305,7 +346,7 @@ export function createEmergingMarketsFilters(data: ComparisonData | null): Parti
     viewMode: 'geography-mode', // Geography on X-axis, segments as series
     geographies: topCountries,
     segments: firstLevelSegments,
-    segmentType: firstSegmentType || 'By Machine Type',
+    segmentType: firstSegmentType || 'By Trailer Type',
     yearRange: [2025, 2031],
     dataType: 'value'
   }

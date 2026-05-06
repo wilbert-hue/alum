@@ -4,119 +4,100 @@ const path = require('path');
 // Years: 2021-2033
 const years = [2021, 2022, 2023, 2024, 2025, 2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033];
 
-// Geographies: Europe only (country hierarchy per stakeholder spec)
+// Geographies: U.S. only — census regions (sub-geographies)
 const regions = {
-  "Europe": [
-    "Germany",
-    "United Kingdom",
-    "France",
-    "Italy",
-    "Spain",
-    "Switzerland",
-    "Netherlands",
-    "Sweden",
-    "Poland",
-    "Rest of Europe"
-  ]
+  "U.S.": ["Northeast", "Midwest", "South", "West"]
 };
 
 // Segment definitions (shares sum to 1.0 within each segment type)
 const segmentTypes = {
-  "By Machine Type": {
-    "Cylindrical Gear Grinding Machinery": 0.32,
-    "Bevel Gear Grinding Machinery": 0.28,
-    "Worm Gear And Worm Shaft Grinding Machinery": 0.22,
-    "Others (Rack Gear Grinding Machinery, Gear Tool Grinding Machinery, etc.)": 0.18
+  "By Trailer Type": {
+    "Landscape Trailers": 1 / 7,
+    "Utility Trailers": 1 / 7,
+    "Flatdeck Trailers": 1 / 7,
+    "Dump Trailers": 1 / 7,
+    "Tilt Trailers": 1 / 7,
+    "Deckover Trailers": 1 / 7,
+    "Goosenecks/Fifth Wheels Trailers": 1 / 7
   },
-  "By Workpiece Diameter": {
-    "Up To 200 Mm": 0.38,
-    "201 Mm To 500 Mm": 0.32,
-    "501 Mm To 1,000 Mm": 0.22,
-    "Above 1,000 Mm": 0.08
+  "By Load Capacity": {
+    "Light-Duty (Less than 2,270 Kg)": 0.34,
+    "Medium-Duty (2,271 to 4,535 Kg)": 0.4,
+    "Heavy-Duty (Above 4,535 Kg)": 0.26
   },
-  "By Automation Level": {
-    "Manual Loading Machines": 0.42,
-    "Semi-Automated and Fully Automated Machines": 0.58
+  "By Application": {
+    "Equipment & Machinery Hauling": 1 / 7,
+    "Bulk Material Transport": 1 / 7,
+    "Vehicle Transport": 1 / 7,
+    "Goods & Cargo Transport": 1 / 7,
+    "Mobile Workshops & Service Units": 1 / 7,
+    "Temporary Storage & Deployment": 1 / 7,
+    "Recreational Equipment Transport": 1 / 7
   },
-  "By Machine Condition": {
-    "New Machinery": 0.72,
-    "Used And Refurbished Machinery": 0.28
-  },
-  "By Sales Channel": {
-    "Direct OEM Sales": 0.48,
-    "Distributor And Dealer Sales": 0.52
-  },
-  "By End-Use Industry": {
-    "Automotive And Electric Mobility": 0.22,
-    "Aerospace And Defense": 0.12,
-    "Industrial Machinery": 0.18,
-    "Wind Energy": 0.08,
-    "Railway": 0.06,
-    "Marine": 0.05,
-    "Robotics And Automation": 0.12,
-    "Construction And Mining Equipment": 0.10,
-    "Others (Agriculture Equipment, Oil and Gas Equipment, Textile Machinery, Medical Precision Devices, etc.)": 0.07
+  "By Industry Vertical": {
+    "Construction & Infrastructure": 0.13,
+    "Agriculture & Farming": 0.12,
+    "Logistics & Transportation": 0.14,
+    "Manufacturing & Industrial Processing": 0.13,
+    "Mining & Quarrying": 0.08,
+    "Utilities & Energy": 0.1,
+    "Municipal & Public Services": 0.09,
+    "Defense & Emergency Services": 0.07,
+    "Recreational & Leisure Industry": 0.14
   }
 };
 
 const regionBaseValues = {
-  "Europe": 295
+  "U.S.": 295
 };
 
 const countryShares = {
-  "Europe": {
-    "Germany": 0.24,
-    "United Kingdom": 0.14,
-    "France": 0.14,
-    "Italy": 0.12,
-    "Spain": 0.09,
-    "Switzerland": 0.07,
-    "Netherlands": 0.06,
-    "Sweden": 0.04,
-    "Poland": 0.05,
-    "Rest of Europe": 0.05
+  "U.S.": {
+    "Northeast": 0.22,
+    "Midwest": 0.24,
+    "South": 0.32,
+    "West": 0.22
   }
 };
 
 const regionGrowthRates = {
-  "Europe": 0.108
+  "U.S.": 0.108
 };
 
 const segmentGrowthMultipliers = {
-  "By Machine Type": {
-    "Cylindrical Gear Grinding Machinery": 1.02,
-    "Bevel Gear Grinding Machinery": 1.06,
-    "Worm Gear And Worm Shaft Grinding Machinery": 1.04,
-    "Others (Rack Gear Grinding Machinery, Gear Tool Grinding Machinery, etc.)": 1.10
+  "By Trailer Type": {
+    "Landscape Trailers": 1.04,
+    "Utility Trailers": 1.02,
+    "Flatdeck Trailers": 1.05,
+    "Dump Trailers": 1.06,
+    "Tilt Trailers": 1.03,
+    "Deckover Trailers": 1.04,
+    "Goosenecks/Fifth Wheels Trailers": 1.07
   },
-  "By Workpiece Diameter": {
-    "Up To 200 Mm": 0.98,
-    "201 Mm To 500 Mm": 1.0,
-    "501 Mm To 1,000 Mm": 1.05,
-    "Above 1,000 Mm": 1.08
+  "By Load Capacity": {
+    "Light-Duty (Less than 2,270 Kg)": 1.02,
+    "Medium-Duty (2,271 to 4,535 Kg)": 1.05,
+    "Heavy-Duty (Above 4,535 Kg)": 1.08
   },
-  "By Automation Level": {
-    "Manual Loading Machines": 0.95,
-    "Semi-Automated and Fully Automated Machines": 1.08
+  "By Application": {
+    "Equipment & Machinery Hauling": 1.06,
+    "Bulk Material Transport": 1.03,
+    "Vehicle Transport": 1.02,
+    "Goods & Cargo Transport": 1.04,
+    "Mobile Workshops & Service Units": 1.07,
+    "Temporary Storage & Deployment": 1.05,
+    "Recreational Equipment Transport": 1.08
   },
-  "By Machine Condition": {
-    "New Machinery": 1.05,
-    "Used And Refurbished Machinery": 0.92
-  },
-  "By Sales Channel": {
-    "Direct OEM Sales": 1.03,
-    "Distributor And Dealer Sales": 0.98
-  },
-  "By End-Use Industry": {
-    "Automotive And Electric Mobility": 1.06,
-    "Aerospace And Defense": 1.04,
-    "Industrial Machinery": 1.0,
-    "Wind Energy": 1.12,
-    "Railway": 1.0,
-    "Marine": 0.98,
-    "Robotics And Automation": 1.14,
-    "Construction And Mining Equipment": 1.02,
-    "Others (Agriculture Equipment, Oil and Gas Equipment, Textile Machinery, Medical Precision Devices, etc.)": 1.08
+  "By Industry Vertical": {
+    "Construction & Infrastructure": 1.05,
+    "Agriculture & Farming": 1.03,
+    "Logistics & Transportation": 1.06,
+    "Manufacturing & Industrial Processing": 1.04,
+    "Mining & Quarrying": 1.02,
+    "Utilities & Energy": 1.05,
+    "Municipal & Public Services": 1.03,
+    "Defense & Emergency Services": 1.02,
+    "Recreational & Leisure Industry": 1.07
   }
 };
 
@@ -244,6 +225,6 @@ fs.writeFileSync(
 console.log('Generated value.json, volume.json, segmentation_analysis.json');
 console.log('Segment types:', Object.keys(segmentTypes));
 console.log(
-  'Sample - Europe, By Machine Type:',
-  JSON.stringify(valueData['Europe']['By Machine Type'], null, 2)
+  'Sample - U.S., By Trailer Type:',
+  JSON.stringify(valueData['U.S.']['By Trailer Type'], null, 2)
 );

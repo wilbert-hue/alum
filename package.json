@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "export-cmi": "node scripts/export-cmi-to-json.cjs",
+    "demo-cmi-us": "node scripts/build-us-trailer-cmi-demo.cjs",
     "fill-cmi-demo": "node scripts/fill-cmi-demo-data.cjs"
   },
   "dependencies": {

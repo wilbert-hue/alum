@@ -1472,7 +1472,7 @@ export async function processJsonDataAsync(
     
     // Build metadata
     const metadata: Metadata = {
-      market_name: 'Precision Gear Grinding Machinery Market',
+      market_name: 'Aluminum Trailer Market',
       market_type: 'Market Analysis',
       industry: 'Industrial Equipment & Machinery',
       years: allYears,

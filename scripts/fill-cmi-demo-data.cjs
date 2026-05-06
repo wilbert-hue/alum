@@ -1,6 +1,7 @@
 /**
- * Fills public/data/customer_intelligence_cmi.json with coherent fictional demo rows
- * (gear-grinding / EU context). Run: node scripts/fill-cmi-demo-data.cjs
+ * LEGACY: Fills gear-grinding-shaped demo rows (EU column schema). Prefer building from Excel:
+ *   npm run export-cmi
+ * Uses public/data/customer_intelligence_cmi.json — overwriting current U.S. trailer export.
  */
 const fs = require('fs')
 const path = require('path')

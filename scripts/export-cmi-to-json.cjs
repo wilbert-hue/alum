@@ -1,7 +1,9 @@
 /**
- * Reads Sample Framework Customer Database CMI xlsx and writes
- * public/data/customer_intelligence_cmi.json for the dashboard.
- * Run: node scripts/export-cmi-to-json.cjs
+ * Reads the U.S. aluminum trailer Sample Framework Customer Database CMI `.xlsx` and writes
+ * `public/data/customer_intelligence_cmi.json` for the dashboard.
+ *
+ * Sheet names: Proposition 1 - Basic, Proposition 2 - Advance, Proposition 3 - Premium (optional `Home` is skipped).
+ * Run: `npm run export-cmi` or `node scripts/export-cmi-to-json.cjs`
  */
 const XLSX = require('xlsx')
 const fs = require('fs')
@@ -10,12 +12,12 @@ const path = require('path')
 const root = path.join(__dirname, '..')
 const xlsxPath = path.join(
   root,
-  'Sample Framework Customer Database_Europe_Precision Gear Grinding Machinery_CMI.xlsx'
+  'Sample Framework Customer Database_U.S. Aluminum Trailer Market_CMI.xlsx'
 )
 const outPath = path.join(root, 'public', 'data', 'customer_intelligence_cmi.json')
 
 const SHEET_IDS = {
-  'Proposition 1 - Standard': 'proposition-1-standard',
+  'Proposition 1 - Basic': 'proposition-1-standard',
   'Proposition 2 - Advance': 'proposition-2-advance',
   'Proposition 3 - Premium': 'proposition-3-premium',
 }
@@ -117,8 +119,7 @@ const wb = XLSX.readFile(xlsxPath)
 const tables = SHEETS.map((n) => processSheet(wb, n))
 
 const payload = {
-  sourceFile:
-    'Sample Framework Customer Database_Europe_Precision Gear Grinding Machinery_CMI.xlsx',
+  sourceFile: 'Sample Framework Customer Database_U.S. Aluminum Trailer Market_CMI.xlsx',
   documentTitle: tables[0]?.documentTitle || '',
   tables,
 }

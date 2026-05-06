@@ -1,52 +1,45 @@
 {
   "Global": {
-    "By Machine Type": {
-      "Cylindrical Gear Grinding Machinery": {},
-      "Bevel Gear Grinding Machinery": {},
-      "Worm Gear And Worm Shaft Grinding Machinery": {},
-      "Others (Rack Gear Grinding Machinery, Gear Tool Grinding Machinery, etc.)": {}
+    "By Trailer Type": {
+      "Landscape Trailers": {},
+      "Utility Trailers": {},
+      "Flatdeck Trailers": {},
+      "Dump Trailers": {},
+      "Tilt Trailers": {},
+      "Deckover Trailers": {},
+      "Goosenecks/Fifth Wheels Trailers": {}
     },
-    "By Workpiece Diameter": {
-      "Up To 200 Mm": {},
-      "201 Mm To 500 Mm": {},
-      "501 Mm To 1,000 Mm": {},
-      "Above 1,000 Mm": {}
+    "By Load Capacity": {
+      "Light-Duty (Less than 2,270 Kg)": {},
+      "Medium-Duty (2,271 to 4,535 Kg)": {},
+      "Heavy-Duty (Above 4,535 Kg)": {}
     },
-    "By Automation Level": {
-      "Manual Loading Machines": {},
-      "Semi-Automated and Fully Automated Machines": {}
+    "By Application": {
+      "Equipment & Machinery Hauling": {},
+      "Bulk Material Transport": {},
+      "Vehicle Transport": {},
+      "Goods & Cargo Transport": {},
+      "Mobile Workshops & Service Units": {},
+      "Temporary Storage & Deployment": {},
+      "Recreational Equipment Transport": {}
     },
-    "By Machine Condition": {
-      "New Machinery": {},
-      "Used And Refurbished Machinery": {}
-    },
-    "By Sales Channel": {
-      "Direct OEM Sales": {},
-      "Distributor And Dealer Sales": {}
-    },
-    "By End-Use Industry": {
-      "Automotive And Electric Mobility": {},
-      "Aerospace And Defense": {},
-      "Industrial Machinery": {},
-      "Wind Energy": {},
-      "Railway": {},
-      "Marine": {},
-      "Robotics And Automation": {},
-      "Construction And Mining Equipment": {},
-      "Others (Agriculture Equipment, Oil and Gas Equipment, Textile Machinery, Medical Precision Devices, etc.)": {}
+    "By Industry Vertical": {
+      "Construction & Infrastructure": {},
+      "Agriculture & Farming": {},
+      "Logistics & Transportation": {},
+      "Manufacturing & Industrial Processing": {},
+      "Mining & Quarrying": {},
+      "Utilities & Energy": {},
+      "Municipal & Public Services": {},
+      "Defense & Emergency Services": {},
+      "Recreational & Leisure Industry": {}
     },
     "By Region": {
-      "Europe": {
-        "Germany": {},
-        "United Kingdom": {},
-        "France": {},
-        "Italy": {},
-        "Spain": {},
-        "Switzerland": {},
-        "Netherlands": {},
-        "Sweden": {},
-        "Poland": {},
-        "Rest of Europe": {}
+      "U.S.": {
+        "Northeast": {},
+        "Midwest": {},
+        "South": {},
+        "West": {}
       }
     }
   }

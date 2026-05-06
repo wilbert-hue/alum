@@ -34,7 +34,7 @@ export const CHART_GROUPS: ChartGroup[] = [
   {
     id: 'customer-intelligence',
     label: 'Customer Intelligence',
-    description: 'Europe precision gear grinding — customer database (CMI framework)',
+    description: 'Customer intelligence (verified directory / CMI-style framework)',
     charts: ['customer-cmi-accordion'],
     icon: '👥'
   }
