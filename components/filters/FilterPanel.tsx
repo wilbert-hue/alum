@@ -1,6 +1,7 @@
 'use client'
 
 import { useDashboardStore } from '@/lib/store'
+import { DataTypeToggle } from './DataTypeToggle'
 import { GeographyMultiSelect } from './GeographyMultiSelect'
 import { BusinessTypeFilter } from './BusinessTypeFilter'
 import { SegmentMultiSelect } from './SegmentMultiSelect'
@@ -9,7 +10,7 @@ import { AggregationLevelSelector } from './AggregationLevelSelector'
 import { RotateCcw } from 'lucide-react'
 
 export function FilterPanel() {
-  const { filters, updateFilters, resetFilters } = useDashboardStore()
+  const { filters, updateFilters, resetFilters, data } = useDashboardStore()
 
   const handleViewModeChange = (viewMode: 'segment-mode' | 'geography-mode' | 'matrix') => {
     updateFilters({ viewMode })
@@ -51,6 +52,12 @@ export function FilterPanel() {
         </p>
       </div>
 
+
+      {data?.metadata.has_volume ? (
+        <div className="border-t pt-4">
+          <DataTypeToggle value={filters.dataType} onChange={(dataType) => updateFilters({ dataType })} />
+        </div>
+      ) : null}
 
       {/* Geography Filter */}
       <div className="border-t pt-4">

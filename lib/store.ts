@@ -162,13 +162,17 @@ function getDefaultOpportunityFilters(data: ComparisonData | null): FilterState 
   }
 }
 
-/** Dashboard is value-only; coerce any volume selection to value. */
-function mergeDataType(
+/** Pick value vs volume; fall back to value if dataset has no volume records. */
+function resolveDataType(
+  data: ComparisonData | null,
   current: FilterState['dataType'],
   next: FilterState['dataType'] | undefined
 ): FilterState['dataType'] {
   const resolved = next ?? current
-  return resolved === 'volume' ? 'value' : resolved
+  if (resolved === 'volume') {
+    if (!data?.metadata?.has_volume) return 'value'
+  }
+  return resolved
 }
 
 export const useDashboardStore = create<DashboardStore>((set, get) => ({
@@ -295,7 +299,7 @@ export const useDashboardStore = create<DashboardStore>((set, get) => ({
           ...(newFilters.segments !== undefined && { segments: newFilters.segments || [] }),
           segmentType: newSegmentType,
           ...(newFilters.yearRange !== undefined && { yearRange: newFilters.yearRange || [2026, 2033] }),
-          dataType: mergeDataType(state.filters.dataType, newFilters.dataType),
+          dataType: resolveDataType(state.data, state.filters.dataType, newFilters.dataType),
           ...(newFilters.viewMode !== undefined && { viewMode: newFilters.viewMode || 'segment-mode' }),
           ...(newFilters.businessType !== undefined && { businessType: newFilters.businessType }),
           // CRITICAL: Handle advancedSegments for sub-segment filtering
@@ -334,7 +338,7 @@ export const useDashboardStore = create<DashboardStore>((set, get) => ({
         ...(newFilters.segments !== undefined && { segments: newFilters.segments || [] }),
         ...(newFilters.segmentType !== undefined && { segmentType: newFilters.segmentType || '' }),
         ...(newFilters.yearRange !== undefined && { yearRange: newFilters.yearRange || [2026, 2033] }),
-        dataType: mergeDataType(state.filters.dataType, newFilters.dataType),
+        dataType: resolveDataType(state.data, state.filters.dataType, newFilters.dataType),
         ...(newFilters.viewMode !== undefined && { viewMode: newFilters.viewMode || 'segment-mode' }),
         ...(newFilters.businessType !== undefined && { businessType: newFilters.businessType }),
         // CRITICAL: Handle advancedSegments for sub-segment filtering
@@ -442,7 +446,7 @@ export const useDashboardStore = create<DashboardStore>((set, get) => ({
         ...(newFilters.segments !== undefined && { segments: newFilters.segments || [] }),
         ...(newFilters.segmentType !== undefined && { segmentType: newFilters.segmentType || '' }),
         ...(newFilters.yearRange !== undefined && { yearRange: newFilters.yearRange || [2021, 2033] }),
-        dataType: mergeDataType(state.opportunityFilters.dataType, newFilters.dataType),
+        dataType: resolveDataType(state.data, state.opportunityFilters.dataType, newFilters.dataType),
         ...(newFilters.viewMode !== undefined && { viewMode: newFilters.viewMode || 'segment-mode' }),
         ...(newFilters.businessType !== undefined && { businessType: newFilters.businessType }),
         ...(newFilters.aggregationLevel !== undefined && { aggregationLevel: newFilters.aggregationLevel }),

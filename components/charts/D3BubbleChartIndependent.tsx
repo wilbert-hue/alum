@@ -5,6 +5,7 @@ import * as d3 from 'd3'
 import { useDashboardStore } from '@/lib/store'
 import { getChartColor } from '@/lib/chart-theme'
 import { filterData } from '@/lib/data-processor'
+import { DataTypeToggle } from '@/components/filters/DataTypeToggle'
 import { GeographyMultiSelect } from '@/components/filters/GeographyMultiSelect'
 import { AggregationLevelSelector } from '@/components/filters/AggregationLevelSelector'
 import { CascadeFilter } from '@/components/filters/CascadeFilter'
@@ -255,7 +256,10 @@ export function D3BubbleChartIndependent({ title, height = 500 }: BubbleChartPro
         selectedSegmentType: activeFilters.segmentType,
         aggregationLevel: activeFilters.aggregationLevel,
         selectedSegments: activeFilters.segments,
-        dataType: 'value' as const
+        dataType:
+          activeFilters.dataType === 'volume' && data?.metadata?.has_volume
+            ? 'volume'
+            : 'value',
       }
       console.log('🎯 D3BubbleChartIndependent: Opportunity mode active', debugData)
       setDebugInfo(debugData)
@@ -385,34 +389,46 @@ export function D3BubbleChartIndependent({ title, height = 500 }: BubbleChartPro
       console.warn('D3BubbleChartIndependent: No data available')
       return { bubbles: [], xLabel: '', yLabel: '', totalBubbles: 0 }
     }
-    
-    // Check if required data structure exists
-    if (!data.data || !data.data.value || !data.data.value.geography_segment_matrix) {
-      console.error('D3BubbleChartIndependent: Missing data structure', {
+
+    const useVolumeDataset =
+      activeFilters.dataType === 'volume' &&
+      data.metadata.has_volume &&
+      (data.data.volume?.geography_segment_matrix?.length ?? 0) > 0
+
+    const primaryMatrix =
+      useVolumeDataset
+        ? data.data.volume!.geography_segment_matrix!
+        : data.data.value?.geography_segment_matrix ?? []
+
+    if (!data.data || !primaryMatrix.length) {
+      console.error('D3BubbleChartIndependent: Missing data matrix', {
         hasData: !!data,
-        hasDataData: !!data.data,
-        hasValue: !!data.data?.value,
-        hasMatrix: !!data.data?.value?.geography_segment_matrix,
-        dataKeys: data ? Object.keys(data) : [],
-        dataDataKeys: data.data ? Object.keys(data.data) : []
+        hasValueMatrix: !!(data.data?.value?.geography_segment_matrix?.length ?? 0),
+        hasVolumeMatrix: !!(data.data?.volume?.geography_segment_matrix?.length ?? 0),
+        requestedVolume: activeFilters.dataType === 'volume',
       })
       return { bubbles: [], xLabel: '', yLabel: '', totalBubbles: 0 }
     }
 
     // For opportunity mode: Simple Geography x Segment Type matrix using CAGR from JSON
     if (isOpportunityMode) {
-      const dataset = data.data.value?.geography_segment_matrix || []
+      const dataset = primaryMatrix
       
       if (!dataset || dataset.length === 0) {
         const errorDetails = {
-          hasValueMatrix: !!data.data.value?.geography_segment_matrix,
-          valueLength: data.data.value?.geography_segment_matrix?.length || 0,
+          hasValueMatrix: !!(data.data.value?.geography_segment_matrix?.length ?? 0),
+          hasVolumeMatrix: !!(data.data.volume?.geography_segment_matrix?.length ?? 0),
+          usingVolume: useVolumeDataset,
           hasData: !!data,
           hasDataData: !!data?.data,
           dataKeys: data?.data ? Object.keys(data.data) : []
         }
         console.error('❌ D3BubbleChartIndependent: No data in matrix for opportunity mode', errorDetails)
-        setErrorMessage('No market value data available. Please check your data source.')
+        setErrorMessage(
+          useVolumeDataset
+            ? 'No market volume data available. Please check your data source.'
+            : 'No market value data available. Please check your data source.'
+        )
         setDebugInfo(errorDetails)
         return { bubbles: [], xLabel: '', yLabel: '', totalBubbles: 0 }
       }
@@ -683,7 +699,7 @@ export function D3BubbleChartIndependent({ title, height = 500 }: BubbleChartPro
           // If no records found, it might be because filterData filtered them out
           // In that case, let's try to find records with matching segment_type
           if (filteredRecords.length === 0) {
-            const dataset = data.data.value?.geography_segment_matrix || []
+            const dataset = primaryMatrix
 
             // Try to find records with the By State segment type
             const stateRecords = dataset.filter((r: any) =>
@@ -783,7 +799,10 @@ export function D3BubbleChartIndependent({ title, height = 500 }: BubbleChartPro
             segmentType: activeFilters.segmentType,
             segments: activeFilters.segments,
             aggregationLevel: activeFilters.aggregationLevel,
-            dataType: 'value' as const
+            dataType:
+          activeFilters.dataType === 'volume' && data?.metadata?.has_volume
+            ? 'volume'
+            : 'value',
           },
           availableGeographies: uniqueGeographies,
           availableSegmentTypes: uniqueSegmentTypes,
@@ -979,7 +998,7 @@ export function D3BubbleChartIndependent({ title, height = 500 }: BubbleChartPro
       return { bubbles: [], xLabel: '', yLabel: '', totalBubbles: 0 }
     }
 
-    const dataset = data.data.value.geography_segment_matrix
+    const dataset = primaryMatrix
 
     // Use filterData to apply all filters (geography, segment type, aggregation level, segments, etc.)
     const filteredRecords = filterData(dataset, {
@@ -1419,6 +1438,16 @@ export function D3BubbleChartIndependent({ title, height = 500 }: BubbleChartPro
       .style('pointer-events', 'none')
       .text(d => d.name.length > 15 ? d.name.substring(0, 12) + '...' : d.name)
 
+    const fy = data?.metadata?.forecast_year || 2031
+    const showVol =
+      activeFilters.dataType === 'volume' &&
+      data?.metadata?.has_volume &&
+      ((data.data.volume?.geography_segment_matrix?.length ?? 0) > 0)
+    const vu = data?.metadata?.volume_unit || 'Units'
+    const foot = showVol
+      ? `Bubble size represents ${fy} market volume (${vu}) for selected geographies | Figures through ${fy}`
+      : `Bubble size represents ${fy} market size for selected geographies | Figures through ${fy}`
+
     // Add legend note
     svg.append('text')
       .attr('x', dimensions.width / 2)
@@ -1427,9 +1456,9 @@ export function D3BubbleChartIndependent({ title, height = 500 }: BubbleChartPro
       .style('font-size', '11px')
       .style('fill', '#000000')
       .style('font-style', 'italic')
-      .text(`Bubble size represents ${data?.metadata?.forecast_year || 2031} market size in ${selectedGeography} | All values projected to ${data?.metadata?.forecast_year || 2031}`)
+      .text(foot)
 
-  }, [chartData, dimensions, selectedGeography])
+  }, [chartData, dimensions, selectedGeography, activeFilters.dataType, data])
 
   if (!data) {
     return (
@@ -1498,12 +1527,22 @@ export function D3BubbleChartIndependent({ title, height = 500 }: BubbleChartPro
 
   const selectedCurrency = currency || data.metadata.currency || 'USD'
   const isINR = selectedCurrency === 'INR'
+  const isVolumeView =
+    activeFilters.dataType === 'volume' &&
+    data.metadata.has_volume &&
+    ((data.data.volume?.geography_segment_matrix?.length ?? 0) > 0)
+
   const currencySymbol = isINR ? '₹' : '$'
-  const unitText = isINR ? '' : (data.metadata.value_unit || 'Million')
-  
+  const valueUnitText = isINR ? '' : (data.metadata.value_unit || 'Million')
+  const tooltipUnitSuffix = isVolumeView
+    ? data.metadata.volume_unit || 'Units'
+    : valueUnitText
+
   const unit = isINR
     ? currencySymbol
-    : `${selectedCurrency} ${unitText}`
+    : isVolumeView
+      ? tooltipUnitSuffix
+      : `${selectedCurrency} ${valueUnitText}`
 
   return (
     <div className="w-full min-w-0 overflow-hidden" ref={containerRef}>
@@ -1559,6 +1598,15 @@ export function D3BubbleChartIndependent({ title, height = 500 }: BubbleChartPro
             </select>
           </div>
         </div>
+
+        {data.metadata.has_volume ? (
+          <DataTypeToggle
+            value={activeFilters.dataType}
+            onChange={(dataType) => updateActiveFilters({ dataType })}
+            variant="default"
+            className="max-w-md"
+          />
+        ) : null}
         
         {/* Business Type Filter - Only for opportunity mode with B2B/B2C segmentation */}
         {isOpportunityMode && hasB2BSegmentation && (
@@ -1736,15 +1784,21 @@ export function D3BubbleChartIndependent({ title, height = 500 }: BubbleChartPro
               <div className="pt-2 mt-2 border-t border-gray-200">
                 <p className="text-xs font-semibold text-black mb-2">ACTUAL VALUES</p>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-black">Market Size ({data?.metadata?.forecast_year || 2031}):</span>
+                  <span className="text-sm text-black">
+                    {isVolumeView ? 'Market volume' : 'Market size'} ({data?.metadata?.forecast_year || 2031}):
+                  </span>
                   <div className="text-right">
                     <span className="text-sm font-semibold text-black">
                       {tooltipData.currentValue.toLocaleString(undefined, { 
-                        minimumFractionDigits: 2, 
-                        maximumFractionDigits: 2 
+                        minimumFractionDigits: isVolumeView ? 0 : 2, 
+                        maximumFractionDigits: isVolumeView ? 0 : 2 
                       })}
                     </span>
-                    <span className="text-xs text-black ml-1">{unit}</span>
+                    {!isVolumeView ? (
+                      <span className="text-xs text-black ml-1">{unit}</span>
+                    ) : (
+                      <span className="text-xs text-black ml-1">{tooltipUnitSuffix}</span>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center justify-between">
@@ -1768,9 +1822,10 @@ export function D3BubbleChartIndependent({ title, height = 500 }: BubbleChartPro
                   }`}>
                     {tooltipData.absoluteGrowth > 0 ? '+' : ''}
                     {tooltipData.absoluteGrowth.toLocaleString(undefined, { 
-                      minimumFractionDigits: 2, 
-                      maximumFractionDigits: 2 
-                    })} {unit}
+                      minimumFractionDigits: isVolumeView ? 0 : 2, 
+                      maximumFractionDigits: isVolumeView ? 0 : 2 
+                    })}{' '}
+                    {isVolumeView ? tooltipUnitSuffix : unit}
                   </span>
                 </div>
               </div>

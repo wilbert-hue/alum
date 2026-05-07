@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useDashboardStore } from '@/lib/store'
+import { DataTypeToggle } from './DataTypeToggle'
 import { BusinessTypeFilter } from './BusinessTypeFilter'
 import { X, Plus } from 'lucide-react'
 
@@ -235,6 +236,11 @@ export function CompactFilterPanel() {
         </p>
       </div>
 
+      {data.metadata.has_volume ? (
+        <div className="border-t pt-2">
+          <DataTypeToggle value={filters.dataType} onChange={(dataType) => updateFilters({ dataType })} variant="compact" />
+        </div>
+      ) : null}
 
       {/* Geography Selection */}
       <div>

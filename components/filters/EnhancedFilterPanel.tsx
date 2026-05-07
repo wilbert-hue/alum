@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useDashboardStore } from '@/lib/store'
+import { DataTypeToggle } from './DataTypeToggle'
 import { GeographyMultiSelect } from './GeographyMultiSelect'
 import { BusinessTypeFilter } from './BusinessTypeFilter'
 import { YearRangeSlider } from './YearRangeSlider'
@@ -259,6 +260,16 @@ export function EnhancedFilterPanel() {
           <option value="matrix">Matrix View</option>
         </select>
       </div>
+
+      {data.metadata.has_volume ? (
+        <div className="border-t pt-2.5">
+          <DataTypeToggle
+            value={filters.dataType}
+            onChange={(dataType) => updateFilters({ dataType })}
+            variant="default"
+          />
+        </div>
+      ) : null}
 
       {/* Geography Selection */}
       <div className="border-t pt-2.5">
